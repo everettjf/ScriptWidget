@@ -3199,6 +3199,23 @@ extension NativeAPIIdentityTests {
         throw XCTSkip("HealthKit API is unavailable in this host SDK")
         #endif
     }
+
+    func testHRVQueriesRequireMetricDeclarationBeforeHealthKitAccess() throws {
+        var manifest = try XCTUnwrap(package.readManifest())
+        manifest.permissions.append(.health)
+        manifest.minimumRuntimeVersion = "1.11"
+        XCTAssertTrue(package.writeManifest(manifest).0)
+        for call in ["$health.latestMeasurement({metric:'hrvSDNN'})", "$health.dailyStatistics({metric:'hrvSDNN'})"] {
+            let source = "try { await \(call); $render(<text>unexpected data</text>); } catch (error) { $render(<text>{String(error)}</text>); }"
+            let snapshot = try captured(source)
+            let runtime = ScriptWidgetRuntime(package: package, environments: [:], executionSnapshot: snapshot)
+            let result = runtime.executeJSXSyncForWidget(snapshot.source)
+            XCTAssertNil(result.1, result.1?.displayMessage ?? "")
+            let text = try XCTUnwrap(result.0).getChildren().compactMap { $0 as? String }.joined()
+            XCTAssertTrue(text.contains("permission_denied"), call)
+            XCTAssertFalse(text.contains("unexpected data"), call)
+        }
+    }
 }
 
 

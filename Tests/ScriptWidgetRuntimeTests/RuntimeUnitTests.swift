@@ -391,7 +391,7 @@ final class ScriptWidgetErrorTests: XCTestCase {
 
 final class RuntimeContractTests: XCTestCase {
     func testPublicAPIVersionAndGlobalsAreFixed() {
-        XCTAssertEqual(ScriptWidgetRuntimeContract.apiVersion, "1.10")
+        XCTAssertEqual(ScriptWidgetRuntimeContract.apiVersion, "1.11")
         XCTAssertEqual(ScriptWidgetRuntimeContract.globalAPIs, ScriptWidgetRuntimeContract.globalAPIs.sorted())
         XCTAssertTrue(ScriptWidgetRuntimeContract.globalAPIs.contains("$render"))
         XCTAssertTrue(ScriptWidgetRuntimeContract.globalAPIs.contains("$runtime"))
@@ -2228,8 +2228,8 @@ final class CalendarSourceSelectionTests: XCTestCase {
 
 final class WidgetRuntimeRequirementTests: XCTestCase {
     func testOnlyCanonicalSameMajorRequirementsAreSupported() {
-        for value in ["1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10"] { XCTAssertTrue(WidgetRuntimeRequirement.supports(value), value) }
-        for value in ["1.11", "1.20", "1.100", "2.0", "0.9", "01.3", "1.03", "1.3.0", "1", "1.9999", ">=1.3", " 1.3"] {
+        for value in ["1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11"] { XCTAssertTrue(WidgetRuntimeRequirement.supports(value), value) }
+        for value in ["1.12", "1.20", "1.100", "2.0", "0.9", "01.3", "1.03", "1.3.0", "1", "1.9999", ">=1.3", " 1.3"] {
             XCTAssertFalse(WidgetRuntimeRequirement.supports(value), value)
         }
         XCTAssertTrue(WidgetRuntimeRequirement.supports("1.9", current: "1.10"))
@@ -2246,17 +2246,39 @@ final class WidgetRuntimeRequirementTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: directory) }
         let package = ScriptWidgetPackage(path: directory)
         var manifest = WidgetPackageManifest.newProject(name: "Minimum Runtime")
-        for value in [nil, "1.0", "1.3", "1.4", "2.0", "01.3"] as [String?] {
+        for value in [nil, "1.0", "1.3", "1.4", "1.11", "2.0", "01.3"] as [String?] {
             manifest.minimumRuntimeVersion = value
             try JSONEncoder().encode(manifest).write(to: directory.appendingPathComponent("widget.json"))
             XCTAssertEqual(package.readManifest()?.minimumRuntimeVersion, value)
             let report = WidgetPackageManifestValidator.validate(manifest, package: package, checkEntryExists: false)
-            XCTAssertEqual(report.isValid, value == nil || value == "1.0" || value == "1.3" || value == "1.4", value ?? "absent")
+            XCTAssertEqual(report.isValid, value == nil || value == "1.0" || value == "1.3" || value == "1.4" || value == "1.11", value ?? "absent")
         }
         var object = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(manifest)) as? [String: Any])
         object["minimumRuntimeVersion"] = true
         try JSONSerialization.data(withJSONObject: object).write(to: directory.appendingPathComponent("widget.json"))
         XCTAssertNil(package.readManifest())
+    }
+
+    func testHRVMetricRequiresExplicitHealthDeclaration() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("HRVManifest-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let package = ScriptWidgetPackage(path: directory)
+        var manifest = WidgetPackageManifest.newProject(name: "HRV Test")
+        manifest.permissions = [.health]
+        manifest.healthMetrics = ["hrvSDNN"]
+        manifest.minimumRuntimeVersion = "1.11"
+        try JSONEncoder().encode(manifest).write(to: directory.appendingPathComponent("widget.json"))
+        XCTAssertEqual(package.readManifest()?.healthMetrics, ["hrvSDNN"])
+        XCTAssertTrue(WidgetPackageManifestValidator.validate(manifest, package: package, checkEntryExists: false).isValid)
+        manifest.permissions = []
+        XCTAssertTrue(WidgetPackageManifestValidator.validate(manifest, package: package, checkEntryExists: false).errors.contains { $0.code == "health_metrics_permission" })
+        manifest.permissions = [.health]
+        manifest.minimumRuntimeVersion = "1.10"
+        XCTAssertTrue(WidgetPackageManifestValidator.validate(manifest, package: package, checkEntryExists: false).errors.contains { $0.code == "health_metrics_runtime" })
+        manifest.minimumRuntimeVersion = "1.11"
+        manifest.healthMetrics = ["hrvSDNN", "hrvSDNN"]
+        XCTAssertTrue(WidgetPackageManifestValidator.validate(manifest, package: package, checkEntryExists: false).errors.contains { $0.code == "invalid_health_metrics" })
     }
 
     func testHealthReviewNeverRevealsReadPermission() {

@@ -1,0 +1,7 @@
+{
+  "description": "Latest Apple Health HRV (SDNN) sample and a daily sample-average trend. Read-only; no readings are saved.",
+  "category": "health",
+  "tags": ["heart", "hrv", "trend"],
+  "difficulty": "beginner",
+  "icon": "heart.text.square"
+}

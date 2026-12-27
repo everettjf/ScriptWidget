@@ -37,7 +37,7 @@ export const platformSupport = [
   { apis: ["$services"], label: "`$services` (GitHub)", ios: true, macos: true, android: "With a fine-grained token, no OAuth sign-in", windows: false, linux: "With a fine-grained token kept in the system keyring, no OAuth sign-in" },
   { apis: ["$icloud"], ios: true, macos: true, android: "A sync folder the user picks; cannot exchange data with an iPhone", windows: false, linux: false },
   { apis: ["$location"], ios: true, macos: false, android: "Yes; widgets see the position saved while the app was open", windows: false, linux: false },
-  { apis: ["$health"], ios: true, macos: false, android: "Health Connect; no ring goals or stand time", windows: false, linux: false },
+  { apis: ["$health"], ios: "HealthKit; iPadOS 17+ on iPad; HRV uses SDNN", macos: false, android: "Health Connect; no HRV, ring goals or stand time", windows: false, linux: false },
   { apis: ["$music"], ios: true, macos: false, android: "The active media session of any app", windows: false, linux: "The active MPRIS player, read only" },
   { apis: ["$bluetooth"], label: "`$bluetooth` (runtime 1.9)", ios: false, macos: "Apple keyboards, mice and trackpads; no AirPods", android: "External input devices that report a battery; no headphones", windows: false, linux: "Accessories in /sys/class/power_supply; headphones only when their driver publishes a battery there" },
   { apis: ["$alarms"], ios: true, macos: false, android: "Yes, inexact, no system alarm UI", windows: false, linux: false },

@@ -16,7 +16,8 @@ export function sampleFixtures(): MockObject {
   const day=`${dayStart.getFullYear()}-${String(dayStart.getMonth()+1).padStart(2,"0")}-${String(dayStart.getDate()).padStart(2,"0")}`;
   const healthSample=(id:string,value:MockValue):MockValue=>{
     if(!isObject(value))return value;
-    if(id==="$health.dailyStatistics") return {...value,timeZone:zone,items:Array.from({length:7},(_,i)=>{const d=new Date(dayStart);d.setDate(d.getDate()-6+i);return {date:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`,value:[4200,7300,5100,8900,6400,9200,6840][i]!,hasSamples:true};})};
+    if(id==="$health.dailyStatistics") return {...value,timeZone:zone,items:Array.from({length:31},(_,i)=>{const d=new Date(dayStart);d.setDate(d.getDate()-30+i);return {date:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`,value:[4200,7300,5100,8900,6400,9200,6840][i%7]!,hasSamples:true};})};
+    if(id==="$health.latestMeasurement") {const sampledAt=new Date(now-2*3600000).toISOString();return {...value,start:sampledAt,end:sampledAt};}
     if(id==="$health.sleepSummary")return {...value,start:new Date(now-86400000).toISOString(),end:new Date(now).toISOString(),timeZone:zone};
     if(id==="$health.activitySummary")return {...value,date:day,timeZone:zone};
     if(id==="$health.workouts")return {...value,start:new Date(now-7*86400000).toISOString(),end:new Date(now).toISOString(),timeZone:zone,items:[{id:"550e8400-e29b-41d4-a716-446655440000",activity:"running",start:new Date(now-3600000).toISOString(),end:new Date(now-900000).toISOString(),duration:2700,energyKcal:285,distanceMeters:5200}]};
@@ -144,7 +145,7 @@ export function permissionScenario(text: string, group: "health" | "location" | 
   const scenario = group === "health" && mode === "denied" ? "empty" : mode;
   for (const api of mockAPIs.filter((item) => item.group === group)) {
     let response: MockObject;
-    if (scenario === "granted") response = ["$reminders.items", "$photos.items", "$health.sleepSummary", "$health.activitySummary", "$health.workouts"].includes(api.id) ? responseFor(sampleFixtures(), api) : { value: api.value };
+    if (scenario === "granted") response = ["$reminders.items", "$photos.items", "$health.sleepSummary", "$health.activitySummary", "$health.workouts", "$health.dailyStatistics", "$health.latestMeasurement"].includes(api.id) ? responseFor(sampleFixtures(), api) : { value: api.value };
     else if (api.id.endsWith("isAvailable")) response = { value: scenario !== "unavailable" };
     else if (api.id.endsWith("isAuthorizedForWidgetUpdates")) response = { value: scenario === "empty" };
     else if (api.id.endsWith("requestAuthorization")) response = scenario === "unavailable" && !["calendar", "reminders", "photos"].includes(group)
@@ -155,6 +156,11 @@ export function permissionScenario(text: string, group: "health" | "location" | 
     else if (scenario === "empty" && group === "health" && api.id === "$health.sleepSummary") response = {value:{...(isObject(responseFor(sampleFixtures(),api).value)?responseFor(sampleFixtures(),api).value as MockObject:{}),hasSamples:false,totalSleepSeconds:0,inBedSeconds:0,awakeSeconds:0,stages:{unspecified:0,core:0,deep:0,rem:0},sourceCount:0,conflictSeconds:0,truncated:false}};
     else if (scenario === "empty" && group === "health" && api.id === "$health.activitySummary") response = {value:{...(isObject(responseFor(sampleFixtures(),api).value)?responseFor(sampleFixtures(),api).value as MockObject:{}),hasSamples:false,move:{value:0,goal:null,unit:"kcal"},exercise:{value:0,goal:null,unit:"min"},stand:{value:0,goal:null,unit:"count"}}};
     else if (scenario === "empty" && group === "health" && api.id === "$health.workouts") response = {value:{...(isObject(responseFor(sampleFixtures(),api).value)?responseFor(sampleFixtures(),api).value as MockObject:{}),hasSamples:false,items:[],truncated:false}};
+    else if (scenario === "empty" && group === "health" && api.id === "$health.latestMeasurement") response = { value: { metric: "hrvSDNN", value: null, unit: "ms", hasSamples: false, start: "", end: "" } };
+    else if (scenario === "empty" && group === "health" && api.id === "$health.dailyStatistics") {
+      const current = responseFor(sampleFixtures(), api).value as MockObject;
+      response = { value: { ...current, items: (current.items as MockObject[]).map(row => ({ ...row, value: null, hasSamples: false })) } };
+    }
     else if (scenario === "empty" && group === "health") response = { value: { ...(isObject(api.value) ? api.value : {}), value: 0, hasSamples: false,
       ...(api.id.endsWith("heartRateLatest") ? { start: "", end: "" } : {}) } };
     else if (scenario === "empty" && ["calendar", "reminders", "photos"].includes(group)) response = { value: ["calendars", "lists"].includes(api.id.split(".")[1]!) ? []

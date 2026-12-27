@@ -813,3 +813,5 @@ swift Tools/ScriptWidgetPreview/Scripts/contact-sheets.swift Resource/WidgetDemo
 2026-12-10，Audio Capsule 模板和 parity prelude 补的 `$system.supports`、`$system.audioOutput` 固定值：在 Apple silicon Mac 上重建共用 JS 后跑 `cargo test --locked -p sw-render --test corpus` 通过（142 个包），Audio Capsule 加入 REVIEWED，看过中号的图。没有跑整个 workspace，没有在 Omarchy 上看过。
 
 2026-12-10，Countdown、两个天气模板、Health Steps Ring、GitHub Repo Stats 改用 Settings 1.0（见 [Settings migration](../settings-migration-plan.md)）：在 Apple silicon Mac 上重建共用 JS 后跑 `cargo test --locked --workspace`，904 个通过、0 个失败、2 个忽略。Linux 没有旧配置表单，也不做迁移；这几个模板没有设置表单时用声明的默认值。没有在 Omarchy 上看过。
+
+2026-12-27，HRV SDNN 运行时 1.11：在 Apple silicon Mac 上运行 `node Linux/scripts/build-shared-js.mjs`，再以 `PKG_CONFIG_PATH=/opt/homebrew/opt/icu4c@79/lib/pkgconfig cargo test --locked --workspace` 跑完整工作区，全部通过。Linux 的 `$health` 仍不支持 HRV；没有在 Linux 或 Omarchy 机器上执行这次测试。

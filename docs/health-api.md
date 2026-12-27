@@ -1,7 +1,7 @@
 # Health readings
 
 <!-- platforms:start -->
-> **Runs on:** iPhone and iPad, Android (Health Connect; no ring goals or stand time). **Not on:** Mac, Windows, Linux. Details and limits: [Platform support](platform-support.md).
+> **Runs on:** iPhone and iPad (HealthKit; iPadOS 17+ on iPad; HRV uses SDNN), Android (Health Connect; no HRV, ring goals or stand time). **Not on:** Mac, Windows, Linux. Details and limits: [Platform support](platform-support.md).
 <!-- platforms:end -->
 
 `$health` exposes read-only HealthKit access through the iOS/iPadOS adapter when `HKHealthStore.isHealthDataAvailable()` is true. macOS is not a supported native data platform for this contract. Package 2.0 must declare `health`; native uninstalled previews and future timeline projections cannot read it. Query cancellation, execution identity and data-query budgets apply. Request authorization through the main app; widgets cannot present the system consent sheet.
@@ -28,6 +28,27 @@ These reads require an installed Package 2.0 manifest with `health`. They reject
 Unknown options, malformed dates and invalid ranges reject with `invalid_options`. Unsupported hardware rejects with `unavailable`; SDK failures are sanitized as `query_failed`. An empty successful result cannot distinguish no records from records the user did not share. Empty activity summaries have zero values and null goals; empty workout lists and sleep stages do not manufacture readings. Review Health access explicitly in app Settings after adding new types; the template never requests consent automatically.
 
 The **Health Overview** template supports `overview`, `sleep`, `activity` and `workouts` parameters across eight families. It displays real activity goals, sleep stages and a recent workout while retaining explicit setup, empty and error states. The package requests only `health`, with no storage or network access.
+
+## Runtime 1.11: HRV SDNN on iPhone and iPad
+
+Apple Health records heart rate variability as **SDNN**, measured in milliseconds. The iOS/iPadOS API is read-only and available only when HealthKit reports a usable store (iPadOS 17 or later on iPad). The Mac has no Health store and does not support this API.
+
+A Package 2.0 widget must declare `health`, `healthMetrics: ["hrvSDNN"]`, and `minimumRuntimeVersion: "1.11"`. Existing health widgets without this metric declaration cannot read HRV. Review Heart Rate Variability in the app's Health Access settings; a completed review never proves an individual read grant.
+
+- `await $health.latestMeasurement({metric: "hrvSDNN", lookbackDays?: 31})`: `lookbackDays` is an integer from 1 through 31. Returns `{metric, value, unit: "ms", hasSamples, start, end}` for the newest readable sample whose end is in the elapsed window. No readable sample returns `value: null`, `hasSamples: false`, and empty dates.
+- `await $health.dailyStatistics({metric: "hrvSDNN", days?: 7})`: Uses the existing 1–31 local-calendar-day query and result shape. `aggregation: "average"` is the arithmetic mean of the readable SDNN samples for each day; missing days retain `value: null` and `hasSamples: false`. Today's row is partial. This is not a clinical interpretation or necessarily the same aggregation displayed by the Health app.
+
+Both calls share the existing eight-query execution budget, cancellation and installation checks. Future timeline projections and Live Activity presentations cannot query them. The API does not cache, export, log or save the readings. A package with both `health` and `network` can use its declared network hosts, so review its full manifest before installation.
+
+The bundled **HRV Trend** template shows the last sample and its time in small/Lock Screen sizes, seven local days in medium, and fourteen in large sizes. Charts leave days without samples blank and label the values as daily sample averages. No value is labelled good or bad. Web Studio uses simulated readings only.
+
+Simulated Web previews, not native HealthKit readings:
+
+![HRV Trend medium widget with seven sample-average bars](images/hrv-trend-medium-preview.png)
+
+![HRV Trend large widget with fourteen sample-average bars](images/hrv-trend-large-preview.png)
+
+![HRV Trend extra-large iPad widget with fourteen sample-average bars](images/hrv-trend-ipad-preview.png)
 
 Web Studio provides editable, explicitly simulated best-state summaries and a **No shared data** scenario. Sleep mocks describe the aggregate above rather than raw HealthKit samples. Keep stage totals, intervals, `hasSamples` and units consistent when editing; invalid aggregates fail visibly. Workout samples are filtered by the requested interval and limit. Browser samples never authorize native access or persist native Health records. Native fixture and browser screenshots verify rendering, not real device HealthKit consent or source aggregation.
 

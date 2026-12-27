@@ -8,7 +8,7 @@ import type { WidgetManifest } from "../../preview-engine/src/types.js";
 import { createProject } from "../src/project.ts";
 import { dataAPICatalog } from "../../../Editor/editorfe/src/dataAPICatalog.js";
 const execute = (source: string, fixtures = parseMocks(defaultFixtures)) => {
-  const manifest: WidgetManifest = { ...newManifest("API Mocks"), minimumRuntimeVersion: "1.9", permissions: ["calendar", "calendarWrite", "reminders", "photos", "location", "health", "services", "music", "network", "notifications", "maps", "weather", "alarms", "documents", "contacts", "home", "bluetooth"], networkDomains: ["api.github.com", "api.met.no"] };
+  const manifest: WidgetManifest = { ...newManifest("API Mocks"), minimumRuntimeVersion: "1.11", permissions: ["calendar", "calendarWrite", "reminders", "photos", "location", "health", "services", "music", "network", "notifications", "maps", "weather", "alarms", "documents", "contacts", "home", "bluetooth"], healthMetrics: ["hrvSDNN"], networkDomains: ["api.github.com", "api.met.no"] };
   return executePackageInNode({ files: { "main.jsx": source, "widget.json": JSON.stringify(manifest) }, fixtures, manifest });
 };
 
@@ -40,7 +40,7 @@ function mockCall(api: {id:string}, fixtures: ReturnType<typeof parseMocks>): st
   if(api.id.startsWith("$services."))return `${api.id}("github")`;
   const value=(fixtures.api as any)[api.id]?.value;
   const inputs: Record<string,unknown> = {
-    "$health.dailyStatistics":{metric:"steps",days:7}, "$weather.forecast":{latitude:37.33,longitude:-122.01,hours:24},
+    "$health.dailyStatistics":{metric:"steps",days:7}, "$health.latestMeasurement":{metric:"hrvSDNN",lookbackDays:31}, "$weather.forecast":{latitude:37.33,longitude:-122.01,hours:24},
     "$maps.search":{query:"park",latitude:37.33,longitude:-122.01}, "$maps.geocode":"park", "$maps.reverseGeocode":{latitude:37.33,longitude:-122.01}, "$maps.snapshot":{latitude:37.33,longitude:-122.01,size:256},
     "$documents.readJSON":"550e8400-e29b-41d4-a716-446655440000", "$documents.readCSV":"550e8400-e29b-41d4-a716-446655440001"
   };
@@ -57,7 +57,7 @@ test("every read API returns its configured value with the right sync or async s
     const result=await execute(`$render(<text>{JSON.stringify(await ${mockCall(api,fixtures)})}</text>);`,fixtures);
     assert.equal(result.error,null,api.id);
     const configured=(fixtures.api as any)[api.id].value;
-    const expected=api.id==="$weather.forecast"?{...configured,hours:configured.hours.slice(0,24)}:configured;
+    const expected=api.id==="$weather.forecast"?{...configured,hours:configured.hours.slice(0,24)}:api.id==="$health.dailyStatistics"?{...configured,items:configured.items.slice(-7)}:configured;
     assert.deepEqual(JSON.parse(JSON.parse(result.tree!).children[0]),expected,api.id);
   }
 });
@@ -131,7 +131,8 @@ test("Health no-shared-data preserves completed review without claiming read den
   for (const mode of ["empty", "denied"] as const) {
     const result = await execute(`
       $render(<text>{JSON.stringify({ available: $health.isAvailable(), reviewed: await $health.requestAuthorization(),
-        status: $health.authorizationStatus(), steps: await $health.stepCountToday(), energy: await $health.activeEnergyToday(), heart: await $health.heartRateLatest() })}</text>);
+        status: $health.authorizationStatus(), steps: await $health.stepCountToday(), energy: await $health.activeEnergyToday(), heart: await $health.heartRateLatest(),
+        hrv: await $health.latestMeasurement({metric:"hrvSDNN"}), trend: await $health.dailyStatistics({metric:"hrvSDNN",days:7}) })}</text>);
     `, parseMocks(permissionScenario(defaultFixtures, "health", mode)));
     assert.equal(result.error, null);
     const value = JSON.parse(JSON.parse(result.tree!).children[0]);
@@ -141,6 +142,8 @@ test("Health no-shared-data preserves completed review without claiming read den
     assert.equal(value.steps.value, 0);
     assert.equal(value.energy.value, 0);
     assert.deepEqual(value.heart, { value: 0, unit: "bpm", hasSamples: false, start: "", end: "" });
+    assert.deepEqual(value.hrv, { metric: "hrvSDNN", value: null, unit: "ms", hasSamples: false, start: "", end: "" });
+    assert.ok(value.trend.items.every((row: {value: number | null; hasSamples: boolean}) => row.value === null && row.hasSamples === false));
   }
 });
 

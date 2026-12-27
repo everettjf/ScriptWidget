@@ -191,6 +191,7 @@ struct WidgetPackageManifest: Codable, Equatable {
     var entry: String
     var supportedFamilies: [WidgetPackageFamily]
     var permissions: [WidgetPackagePermission]
+    var healthMetrics: [String]? = nil
     var networkDomains: [String]
     var plugins: [String]?
     var actions: [WidgetPackageAction]?
@@ -344,6 +345,17 @@ enum WidgetPackageManifestValidator {
         }
         if Set(manifest.permissions.map(\.rawValue)).count != manifest.permissions.count {
             error("duplicate_permissions", "permissions must not contain duplicates.")
+        }
+        if let metrics = manifest.healthMetrics {
+            if metrics.isEmpty || metrics.count > 8 || Set(metrics).count != metrics.count || metrics.contains(where: { $0 != "hrvSDNN" }) {
+                error("invalid_health_metrics", "healthMetrics must list unique supported metrics.")
+            }
+            if !manifest.permissions.contains(.health) {
+                error("health_metrics_permission", "healthMetrics requires the health permission.")
+            }
+            if !WidgetRuntimeRequirement.supports("1.11", current: manifest.minimumRuntimeVersion ?? "0.0") {
+                error("health_metrics_runtime", "healthMetrics requires minimumRuntimeVersion 1.11 or later.")
+            }
         }
         if !manifest.networkDomains.isEmpty && !manifest.permissions.contains(.network) {
             error("undeclared_network", "networkDomains requires the network permission.")

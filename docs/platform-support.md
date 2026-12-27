@@ -72,7 +72,7 @@ What a script draws with. Android, Windows and Linux use one shared renderer, so
 | `$services` (GitHub) | Yes | Yes | With a fine-grained token, no OAuth sign-in | No | With a fine-grained token kept in the system keyring, no OAuth sign-in |
 | `$icloud` | Yes | Yes | A sync folder the user picks; cannot exchange data with an iPhone | No | No |
 | `$location` | Yes | No | Yes; widgets see the position saved while the app was open | No | No |
-| `$health` | Yes | No | Health Connect; no ring goals or stand time | No | No |
+| `$health` | HealthKit; iPadOS 17+ on iPad; HRV uses SDNN | No | Health Connect; no HRV, ring goals or stand time | No | No |
 | `$music` | Yes | No | The active media session of any app | No | The active MPRIS player, read only |
 | `$bluetooth` (runtime 1.9) | No | Apple keyboards, mice and trackpads; no AirPods | External input devices that report a battery; no headphones | No | Accessories in /sys/class/power_supply; headphones only when their driver publishes a battery there |
 | `$alarms` | Yes | No | Yes, inexact, no system alarm UI | No | No |

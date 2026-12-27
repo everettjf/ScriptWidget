@@ -27,7 +27,7 @@ Existing data-method return formats are unchanged. Present manifests now undergo
 | `$services` (GitHub) | Yes | Yes | With a fine-grained token, no OAuth sign-in | No | With a fine-grained token kept in the system keyring, no OAuth sign-in |
 | `$icloud` | Yes | Yes | A sync folder the user picks; cannot exchange data with an iPhone | No | No |
 | `$location` | Yes | No | Yes; widgets see the position saved while the app was open | No | No |
-| `$health` | Yes | No | Health Connect; no ring goals or stand time | No | No |
+| `$health` | HealthKit; iPadOS 17+ on iPad; HRV uses SDNN | No | Health Connect; no HRV, ring goals or stand time | No | No |
 | `$music` | Yes | No | The active media session of any app | No | The active MPRIS player, read only |
 | `$bluetooth` (runtime 1.9) | No | Apple keyboards, mice and trackpads; no AirPods | External input devices that report a battery; no headphones | No | Accessories in /sys/class/power_supply; headphones only when their driver publishes a battery there |
 | `$alarms` | Yes | No | Yes, inexact, no system alarm UI | No | No |
@@ -113,6 +113,7 @@ Existing data-method return formats are unchanged. Present manifests now undergo
 | `$notifications.schedule(options)` | 1.6 | ios, macos | Promise | systemAccess | write |
 | `$notifications.cancel(key)` | 1.6 | ios, macos | Promise | systemAccess | write |
 | `$health.dailyStatistics(options)` | 1.6 | ios | Promise | healthRead | read |
+| `$health.latestMeasurement(options)` | 1.11 | ios | Promise | healthRead | read |
 | `$calendar.create(options)` | 1.6 | ios, macos | Promise | systemAccess | write |
 | `$calendar.update(options)` | 1.6 | ios, macos | Promise | systemAccess | write |
 | `$weather.forecast(options)` | 1.6 | ios, macos | Promise | systemAccess | read |
@@ -837,7 +838,7 @@ Default editable preview sample:
 
 Read-only HealthKit. Request access in the app. Runtime 1.4 adds sleepSummary (up to 7 days / 256 samples, union with explicit stage-conflict precedence), activitySummary (one local Gregorian day including active-energy or move-time mode and optional goals), and workouts (up to 31 days / 50 fully-contained summaries, optional kcal/meters). These require an explicit health manifest; all share the query budget and cannot run in future/Live Activity presentations. No Health readings are persisted by the API. Authorization completion does not reveal whether individual read types were granted; empty results must not be labelled permission denied. API 1.3 readings add hasSamples: false means no readable samples, never a read-denial verdict. Existing value/unit/start/end fields remain.
 
-**Runs on:** iPhone and iPad, Android (Health Connect; no ring goals or stand time). **Not on:** Mac, Windows, Linux.
+**Runs on:** iPhone and iPad (HealthKit; iPadOS 17+ on iPad; HRV uses SDNN), Android (Health Connect; no HRV, ring goals or stand time). **Not on:** Mac, Windows, Linux.
 
 ### `$health.authorizationStatus`
 
@@ -1001,6 +1002,21 @@ Default editable preview sample:
       "hasSamples": true
     }
   ]
+}
+```
+
+### `$health.latestMeasurement`
+
+Default editable preview sample:
+
+```json
+{
+  "metric": "hrvSDNN",
+  "value": 52,
+  "unit": "ms",
+  "hasSamples": true,
+  "start": "2026-01-01T08:00:00.000Z",
+  "end": "2026-01-01T08:00:00.000Z"
 }
 ```
 

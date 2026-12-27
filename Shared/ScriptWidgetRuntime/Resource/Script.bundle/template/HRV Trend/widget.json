@@ -1,0 +1,14 @@
+{
+  "formatVersion": 2,
+  "id": "app.scriptwidget.template.hrv-trend",
+  "name": "HRV Trend",
+  "version": "1.0.0",
+  "runtimeVersion": "1.0",
+  "minimumRuntimeVersion": "1.11",
+  "entry": "main.jsx",
+  "supportedFamilies": ["systemSmall", "systemMedium", "systemLarge", "systemExtraLarge", "systemExtraLargePortrait", "accessoryCircular", "accessoryRectangular", "accessoryInline"],
+  "permissions": ["health"],
+  "healthMetrics": ["hrvSDNN"],
+  "networkDomains": [],
+  "description": "Latest Apple Health HRV (SDNN) sample and a daily sample-average trend. Read-only; no readings are saved."
+}

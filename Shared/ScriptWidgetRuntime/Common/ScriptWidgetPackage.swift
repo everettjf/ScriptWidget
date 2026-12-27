@@ -433,7 +433,7 @@ struct ScriptWidgetBuildManifest: Codable, Equatable {
 
 enum ScriptWidgetBuildContract {
     static let runtimeAPIVersion = "1.0"
-    static let nativeRuntimeAPIVersion = "1.10"
+    static let nativeRuntimeAPIVersion = "1.11"
     static let compilerFingerprint = "scriptwidget-babel-v5"
 }
 
@@ -1256,7 +1256,7 @@ struct ScriptWidgetPackage: Sendable {
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
         let allowedKeys: Set<String> = [
             "formatVersion", "id", "name", "version", "runtimeVersion", "minimumRuntimeVersion", "timeline", "entry",
-            "supportedFamilies", "permissions", "networkDomains", "plugins", "actions", "controls", "pushUpdates", "settings", "description",
+            "supportedFamilies", "permissions", "healthMetrics", "networkDomains", "plugins", "actions", "controls", "pushUpdates", "settings", "description",
             "category", "tags", "icon", "preview", "author", "license"
         ]
         guard Set(object.keys).isSubset(of: allowedKeys) else { return nil }

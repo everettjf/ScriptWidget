@@ -120,6 +120,7 @@ function PackageSummary({ report }: { report: PackageReport }) {
     ["Minimum runtime", manifest.minimumRuntimeVersion ?? "1.0"],
     ["Sizes", manifest.supportedFamilies.join(", ")],
     ["Permissions", manifest.permissions.length ? manifest.permissions.join(", ") : "None"],
+    ["Health metrics", manifest.healthMetrics?.includes("hrvSDNN") ? "HRV (SDNN)" : "None"],
     ["Network hosts", manifest.networkDomains.length ? manifest.networkDomains.join(", ") : "None"],
   ];
   return (

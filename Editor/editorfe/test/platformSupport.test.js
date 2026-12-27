@@ -27,7 +27,7 @@ test("the Apple columns agree with the data API catalog", () => {
 
 test("a row reads as a sentence", () => {
   assert.deepEqual(platformSentence(platformRow("$health")), {
-    yes: "iPhone and iPad, Android (Health Connect; no ring goals or stand time)",
+    yes: "iPhone and iPad (HealthKit; iPadOS 17+ on iPad; HRV uses SDNN), Android (Health Connect; no HRV, ring goals or stand time)",
     no: "Mac, Windows, Linux",
   });
   assert.deepEqual(platformSentence(platformRow("$storage")), {

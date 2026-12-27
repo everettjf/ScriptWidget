@@ -22,6 +22,7 @@ export interface WidgetManifest {
   entry: string;
   supportedFamilies: WidgetFamilyName[];
   permissions: Permission[];
+  healthMetrics?: Array<"hrvSDNN"> | null;
   networkDomains: string[];
   description?: string | null;
   category?: string | null;

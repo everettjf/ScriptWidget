@@ -100,13 +100,27 @@ export const systemAPICatalog = [
       "ios"
     ],
     "authorization": "healthRead",
-    "notes": "Runtime 1.6. Read-only daily HealthKit statistics on installed iPhone/iPad widgets. Declare health and minimumRuntimeVersion 1.6, review Health access in native Settings. No separate System Access toggle. Missing readings are null/hasSamples false and cannot establish read denial. No raw samples, persistence or queries in future/Live Activity presentations. Preview fixtures never access real Health data.",
+    "notes": "Runtime 1.6, with hrvSDNN added in 1.11. Read-only daily HealthKit statistics on installed iPhone/iPad widgets. HRV uses the average of readable SDNN samples in ms for each local day; declare health, healthMetrics: [\"hrvSDNN\"] and minimumRuntimeVersion 1.11 for HRV. Missing readings are null/hasSamples false and cannot establish read denial. No raw samples, persistence or queries in future/Live Activity presentations. Preview fixtures never access real Health data.",
     "arguments": [
       "options"
     ],
     "asynchronous": true,
     "minimumRuntimeVersion": "1.6",
     "nativeSource": "Shared/ScriptWidgetRuntime/Widget/API/ScriptWidgetRuntimeHealth.swift",
+    "operation": "read",
+    "mock": "editable"
+  },
+  {
+    "id": "$health.latestMeasurement",
+    "group": "health",
+    "value": { "metric": "hrvSDNN", "value": 52, "unit": "ms", "hasSamples": true, "start": "2026-01-01T08:00:00.000Z", "end": "2026-01-01T08:00:00.000Z" },
+    "platforms": ["ios"],
+    "authorization": "healthRead",
+    "notes": "Runtime 1.11. The latest readable Apple Health HRV SDNN sample within lookbackDays (1–31, default 31), in ms. Requires an installed package with health, healthMetrics: [\"hrvSDNN\"] and minimumRuntimeVersion 1.11. No sample returns value null, hasSamples false and empty dates; this does not reveal read denial. No persistence or future/Live Activity queries. Mac has no Health store.",
+    "arguments": ["options"],
+    "asynchronous": true,
+    "minimumRuntimeVersion": "1.11",
+    "nativeSource": "Shared/ScriptWidgetRuntime/Widget/API/ScriptWidgetRuntimeHealthHistory.swift",
     "operation": "read",
     "mock": "editable"
   },

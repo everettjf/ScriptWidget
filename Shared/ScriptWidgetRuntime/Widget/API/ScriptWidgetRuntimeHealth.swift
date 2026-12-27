@@ -45,6 +45,7 @@ enum ScriptWidgetHealthAccessPolicy {
     static func activitySummary(_ options: [String: Any]?) -> ScriptWidgetRuntimePromise
     static func workouts(_ options: [String: Any]?) -> ScriptWidgetRuntimePromise
     static func dailyStatistics(_ options: [String: Any]?) -> ScriptWidgetRuntimePromise
+    static func latestMeasurement(_ options: [String: Any]?) -> ScriptWidgetRuntimePromise
 }
 
 #if canImport(HealthKit)
@@ -61,7 +62,7 @@ import HealthKit
         return HKHealthStore.isHealthDataAvailable()
     }
 
-    static var authorizationReadTypes: Set<HKObjectType> {
+    static func authorizationReadTypes(includeHRV: Bool) -> Set<HKObjectType> {
         var readTypes = Set<HKObjectType>()
         if let stepType = HKObjectType.quantityType(forIdentifier: .stepCount) {
             readTypes.insert(stepType)
@@ -71,6 +72,9 @@ import HealthKit
         }
         if let heartRateType = HKObjectType.quantityType(forIdentifier: .heartRate) {
             readTypes.insert(heartRateType)
+        }
+        if includeHRV, let hrvType = HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN) {
+            readTypes.insert(hrvType)
         }
         readTypes.insert(HKObjectType.categoryType(forIdentifier: .sleepAnalysis)!)
         readTypes.insert(HKObjectType.activitySummaryType())
@@ -112,7 +116,8 @@ import HealthKit
                 return
             }
 
-            let readTypes = authorizationReadTypes
+            let includesHRV = state.package.readManifest()?.healthMetrics?.contains("hrvSDNN") == true
+            let readTypes = authorizationReadTypes(includeHRV: includesHRV)
 
             #if IsWidgetTarget
             healthStore.getRequestStatusForAuthorization(toShare: [], read: readTypes) { status, error in
@@ -675,3 +680,4 @@ extension ScriptWidgetRuntimeHealth {
 }
 
 extension ScriptWidgetRuntimeHealth { @objc static func dailyStatistics(_ options: [String: Any]?) -> ScriptWidgetRuntimePromise { ScriptWidgetRuntimeHealthHistory.read(options ?? [:]) } }
+extension ScriptWidgetRuntimeHealth { @objc static func latestMeasurement(_ options: [String: Any]?) -> ScriptWidgetRuntimePromise { ScriptWidgetRuntimeHealthHistory.latest(options ?? [:]) } }

@@ -60,6 +60,7 @@ The machine-readable contract is [`widget.schema.json`](../Shared/ScriptWidgetRu
   `place` and `calendar`. The app draws a form from them and scripts read the
   values from `$settings`. See [Widget settings](settings-api.md).
 - `permissions`: declared capabilities: `network`, `location`, `health`, `calendar`, `reminders`, `remindersWrite`, `photos`, `services`, `music`, `storage`, `icloud`, `files`, the runtime 1.6 system capabilities (`notifications`, `calendarWrite`, `maps`, `weather`, `alarms`, `documents`, `contacts`, `home`), or `bluetooth` (runtime 1.9: read-only battery levels of connected accessories; requires `minimumRuntimeVersion` 1.9 or later, see [Bluetooth battery levels](bluetooth-api.md)). Any other value fails validation.
+- `healthMetrics`: optional list of additional sensitive Health metrics. Runtime 1.11 accepts only `"hrvSDNN"` on iPhone/iPad. It requires `health` and `minimumRuntimeVersion: "1.11"`; existing health packages without it cannot query HRV. See [Health readings](health-api.md).
 - `networkDomains`: lowercase host allowlist. It requires `network`; use exact hosts or a leading wildcard such as `*.example.com`.
 - `plugins`: optional Data Source Plugin identifiers. Every data-source request also requires `network` and a matching `networkDomains` entry.
 - Optional discovery fields: `description`, `category`, `tags`, `icon`, `preview`, `author`, and `license`.

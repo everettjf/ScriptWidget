@@ -1291,7 +1291,7 @@ export function scriptWidgetKernel(global, host, configJSON) {
   const systemState = JSON.parse(JSONStringify(fixtures.systemState ?? {version:1,notifications:[],alarms:[],events:[],home:{},receipts:[]}));
   const systemMethods = {
     notifications: ["status","pending","schedule","cancel"], alarms: ["status","pending","schedule","cancel","stop","pause","resume"],
-    maps: ["search","geocode","reverseGeocode","snapshot"], weather: ["forecast"], documents: ["list","readJSON","readCSV"], contacts: ["selected"], home: ["items","setPower","runScene"], health: ["dailyStatistics"], calendar: ["create","update"]
+    maps: ["search","geocode","reverseGeocode","snapshot"], weather: ["forecast"], documents: ["list","readJSON","readCSV"], contacts: ["selected"], home: ["items","setPower","runScene"], health: ["dailyStatistics","latestMeasurement"], calendar: ["create","update"]
   };
   const systemUUID = value => typeof value === "string" && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(value);
   const systemKey = value => typeof value === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(value);
@@ -1373,14 +1373,30 @@ export function scriptWidgetKernel(global, host, configJSON) {
             result={key:raw,status:"requested"};
           }
         } else if(group==="health") {
-          fields(["metric","days"]);if(!systemIncludes(["steps","activeEnergy","walkingDistance","water","bodyMass","heartRate"],input.metric)||!systemNumber(input.days??7,1,31)||(input.days??7)%1!==0)fail("invalid_options");
-          result=sample??{metric:input.metric,unit:"count",aggregation:"sum",timeZone:"UTC",items:[]};
-          if(!result||!ArrayIsArray(result.items)||result.items.length>31)fail("mock_invalid");
+          fields(method==="latestMeasurement"?["metric","lookbackDays"]:["metric","days"]);
+          if(method==="latestMeasurement") {
+            if(input.metric!=="hrvSDNN"||!systemNumber(input.lookbackDays??31,1,31)||(input.lookbackDays??31)%1!==0)fail("invalid_options");
+          } else if(!systemIncludes(["steps","activeEnergy","walkingDistance","water","bodyMass","heartRate","hrvSDNN"],input.metric)||!systemNumber(input.days??7,1,31)||(input.days??7)%1!==0)fail("invalid_options");
+          if(input.metric==="hrvSDNN") {
+            const version=/^(\d+)\.(\d+)$/.exec(config.manifest.minimumRuntimeVersion??"");
+            const major=Number(version?.[1]),minor=Number(version?.[2]);
+            if(!systemIncludes(config.manifest.healthMetrics??[],"hrvSDNN")||!version||!Number.isSafeInteger(major)||!Number.isSafeInteger(minor)||major<1||(major===1&&minor<11))fail("permission_denied");
+          }
           if(apiMocks["$health.isAvailable"]?.value===false)fail("unavailable");
-          const units={steps:"count",activeEnergy:"kcal",walkingDistance:"m",water:"mL",bodyMass:"kg",heartRate:"count/min"};
-          const averages=systemIncludes(["bodyMass","heartRate"],input.metric);
-          if(result.metric!==input.metric){const typical={steps:6840,activeEnergy:285,walkingDistance:4200,water:1800,bodyMass:68.2,heartRate:72};result={...result,unit:units[input.metric],aggregation:averages?"average":"sum",items:result.items.map((row,i)=>({...row,value:row.hasSamples?typical[input.metric]+(averages?i/10:i*10):null}))};}
-          result={...result,metric:input.metric,items:result.items.slice(-(input.days??7))};
+          if(method==="latestMeasurement") {
+            const timestamp=new DateCtor(healthNow()-2*3600000).toISOString();
+            result=sample??{metric:"hrvSDNN",value:52,unit:"ms",hasSamples:true,start:timestamp,end:timestamp};
+            if(!result||result.metric!=="hrvSDNN"||result.unit!=="ms"||typeof result.hasSamples!=="boolean"||typeof result.start!=="string"||typeof result.end!=="string"||(result.hasSamples?!systemNumber(result.value,0,10000)||!systemDate(result.start)||!systemDate(result.end)||DateCtor.parse(result.start)>DateCtor.parse(result.end):result.value!==null||result.start!==""||result.end!==""))fail("mock_invalid");
+            if(result.hasSamples&&(DateCtor.parse(result.end)>healthNow()||DateCtor.parse(result.end)<healthNow()-(input.lookbackDays??31)*86400000))result={metric:"hrvSDNN",value:null,unit:"ms",hasSamples:false,start:"",end:""};
+          } else {
+            result=sample??{metric:input.metric,unit:"count",aggregation:"sum",timeZone:"UTC",items:[]};
+            if(!result||!ArrayIsArray(result.items)||result.items.length>31)fail("mock_invalid");
+            const units={steps:"count",activeEnergy:"kcal",walkingDistance:"m",water:"mL",bodyMass:"kg",heartRate:"count/min",hrvSDNN:"ms"};
+            const averages=systemIncludes(["bodyMass","heartRate","hrvSDNN"],input.metric);
+            if(result.metric!==input.metric){const typical={steps:6840,activeEnergy:285,walkingDistance:4200,water:1800,bodyMass:68.2,heartRate:72,hrvSDNN:52};result={...result,unit:units[input.metric],aggregation:averages?"average":"sum",items:result.items.map((row,i)=>({...row,value:row.hasSamples?typical[input.metric]+(averages?i/10:i*10):null}))};}
+            if(input.metric==="hrvSDNN"&&(result.unit!=="ms"||result.aggregation!=="average"||result.items.some(row=>typeof row.date!=="string"||typeof row.hasSamples!=="boolean"||(row.hasSamples?!systemNumber(row.value,0,10000):row.value!==null))))fail("mock_invalid");
+            result={...result,metric:input.metric,items:result.items.slice(-(input.days??7))};
+          }
         } else if(group==="weather") {
           fields(["latitude","longitude","hours"]);coordinates();if(!systemNumber(input.hours??24,1,48)||(input.hours??24)%1!==0)fail("invalid_options");
           if(!systemIncludes(permissions,"network")||!hostMatches("api.met.no",config.manifest.networkDomains??[]))fail("permission_denied");

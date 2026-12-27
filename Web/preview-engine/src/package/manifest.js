@@ -8,7 +8,7 @@ import { decodeSettings, validateSettings } from "./settings.js";
 export const runtimeAPIVersion = "1.0";
 export const families = ["systemSmall", "systemMedium", "systemLarge", "systemExtraLarge", "systemExtraLargePortrait", "accessoryCircular", "accessoryRectangular", "accessoryInline"];
 export const permissions = ["network", "location", "health", "calendar", "reminders", "remindersWrite", "photos", "services", "music", "storage", "icloud", "notifications", "calendarWrite", "maps", "weather", "alarms", "documents", "contacts", "home", "files", "bluetooth"];
-const manifestKeys = new Set(["formatVersion", "id", "name", "version", "runtimeVersion", "minimumRuntimeVersion", "timeline", "entry", "supportedFamilies", "permissions", "networkDomains", "plugins", "actions", "controls", "pushUpdates", "settings", "description", "category", "tags", "icon", "preview", "author", "license"]);
+const manifestKeys = new Set(["formatVersion", "id", "name", "version", "runtimeVersion", "minimumRuntimeVersion", "timeline", "entry", "supportedFamilies", "permissions", "healthMetrics", "networkDomains", "plugins", "actions", "controls", "pushUpdates", "settings", "description", "category", "tags", "icon", "preview", "author", "license"]);
 const actionKeys = new Set(["id", "title", "description", "systemImage", "function"]);
 const controlKeys = new Set(["id", "type", "title", "subtitle", "systemImage", "action", "actionID", "stateKey"]);
 
@@ -41,6 +41,7 @@ export function decodeManifest(text) {
   const stringArray = (value) => Array.isArray(value) && value.every((item) => typeof item === "string");
   if (!stringArray(object.supportedFamilies) || !object.supportedFamilies.every((item) => families.includes(item))) return { error: "supportedFamilies contains an unknown family." };
   if (!stringArray(object.permissions) || !object.permissions.every((item) => permissions.includes(item))) return { error: "permissions contains an unknown permission." };
+  if ("healthMetrics" in object && object.healthMetrics !== null && !stringArray(object.healthMetrics)) return { error: "healthMetrics must be an array of strings." };
   if (!stringArray(object.networkDomains)) return { error: "networkDomains must be an array of strings." };
   for (const field of ["description", "category", "icon", "preview", "license", "minimumRuntimeVersion"]) if (field in object && object[field] !== null && typeof object[field] !== "string") return { error: `${field} must be a string.` };
   for (const field of ["plugins", "tags"]) if (field in object && object[field] !== null && !stringArray(object[field])) return { error: `${field} must be an array of strings.` };
@@ -144,6 +145,12 @@ export function validateManifest(manifest, paths, { checkEntryExists = true } = 
   if (manifest.supportedFamilies.length === 0) error("missing_families", "At least one supported widget family is required.");
   if (new Set(manifest.supportedFamilies).size !== manifest.supportedFamilies.length) error("duplicate_families", "supportedFamilies must not contain duplicates.");
   if (new Set(manifest.permissions).size !== manifest.permissions.length) error("duplicate_permissions", "permissions must not contain duplicates.");
+  if (manifest.healthMetrics != null) {
+    const metrics = manifest.healthMetrics;
+    if (!Array.isArray(metrics) || metrics.length < 1 || metrics.length > 8 || new Set(metrics).size !== metrics.length || metrics.some(metric => metric !== "hrvSDNN")) error("invalid_health_metrics", "healthMetrics must list unique supported metrics.");
+    if (!manifest.permissions.includes("health")) error("health_metrics_permission", "healthMetrics requires the health permission.");
+    if (!supportsMinimumRuntime("1.11", manifest.minimumRuntimeVersion ?? "0.0")) error("health_metrics_runtime", "healthMetrics requires minimumRuntimeVersion 1.11 or later.");
+  }
   if (manifest.permissions.some(p => ["notifications","calendarWrite","maps","weather","alarms","documents","contacts","home"].includes(p)) && !supportsMinimumRuntime("1.6", manifest.minimumRuntimeVersion ?? "0.0")) error("system_runtime", "System capabilities require minimumRuntimeVersion 1.6 or later.");
   if (manifest.permissions.includes("calendarWrite") && !manifest.permissions.includes("calendar")) error("calendar_write_permission", "calendarWrite also requires calendar.");
   if (manifest.permissions.includes("bluetooth") && !supportsMinimumRuntime("1.9", manifest.minimumRuntimeVersion ?? "0.0")) error("bluetooth_runtime", "Bluetooth battery levels require minimumRuntimeVersion 1.9 or later.");
