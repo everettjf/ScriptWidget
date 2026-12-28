@@ -1,6 +1,6 @@
 # Build an interactive to-do widget
 
-Open **Gallery** in [Web Studio](https://asp.run/scriptwidget/studio/) or **Templates** in ScriptWidget. Search for **Daily Focus Checklist** to try local storage, then **To-do List iCloud** to try the same kind of interaction with a shared cloud document.
+Open **Gallery** in [Web Studio](https://asp.run/ScriptWidget/studio/) or **Templates** in ScriptWidget. Search for **Daily Focus Checklist** to try local storage, then **To-do List iCloud** to try the same kind of interaction with a shared cloud document.
 
 ## Start on one device
 

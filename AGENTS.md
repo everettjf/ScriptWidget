@@ -110,8 +110,8 @@ Treat scripts, imported ZIPs, Gallery content, Skills, plugin manifests, network
 
 ## Public website ownership
 
-Maintain and deploy functional Web Studio only from this repository at `https://asp.run/scriptwidget/studio/`. Product marketing, app downloads, support and original privacy policies remain at `https://atomsprout.com/scriptwidget/`. The Pages workflow must assemble the tested Studio build using `Scripts/build-web-site.mjs`; never rewrite Studio or sandbox HTML into Company redirects.
+Maintain and deploy functional Web Studio only from this repository at `https://asp.run/ScriptWidget/studio/`. Product marketing, app downloads, support and original privacy policies remain at `https://atomsprout.com/scriptwidget/`. The Pages workflow must assemble the tested Studio build using `Scripts/build-web-site.mjs`; never rewrite Studio or sandbox HTML into Company redirects.
 
 The Pages entry source lives in `Web/entry/`. Treat the legacy marketing files under `site/` as reference material. Update the official product site in the Company repository and verify App Store availability before advertising merged Mac features there.
 
-The `/scriptwidget/` root is a simple entry page with links to Web Studio and the official Company product website. Do not auto-redirect it or publish old Company product redirect pages. Reuse the native App icon for the entry page, Studio header and browser favicon.
+The `/ScriptWidget/` root is a simple entry page with links to Web Studio and the official Company product website. Do not auto-redirect it or publish old Company product redirect pages. Reuse the native App icon for the entry page, Studio header and browser favicon.
