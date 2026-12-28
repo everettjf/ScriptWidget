@@ -13,6 +13,7 @@ import type { Project } from "@/project.ts";
 import { MockDataPanel } from "@/components/MockDataPanel";
 import { SettingsPanel } from "@/components/SettingsPanel";
 import { cn } from "@/lib/utils";
+import { hrvNativeAvailability } from "@/hrvAvailability.ts";
 import { familyLabels, manifestOf, type PackageReport } from "@/project.ts";
 import type { Message, PreviewAppearance, PreviewOutput, PreviewSettings, PreviewSettingsChange, PreviewState } from "@/hooks/usePreview.ts";
 
@@ -135,6 +136,7 @@ function PackageSummary({ report }: { report: PackageReport }) {
         {report.valid ? "Ready to export: the manifest passes Package 2.0 validation." : "Fix the manifest errors in Problems before exporting."}
       </p>
       <p className="text-muted-foreground">Edit widget.json to change sizes, permissions, or network hosts. ScriptWidget asks the user to review permissions on import.</p>
+      {manifest.healthMetrics?.includes("hrvSDNN") && <p className="text-muted-foreground">{hrvNativeAvailability}</p>}
     </div>
   );
 }

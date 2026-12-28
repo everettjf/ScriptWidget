@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { hrvAppleVersion, hrvNativeAvailability } from "@/hrvAvailability.ts";
 import { familyLabels, packageReport, previewFamilies, type Template } from "@/project.ts";
 import { loadTemplates } from "@/lib/templateCatalog.ts";
 import { renderTemplate, templateFiles } from "@/lib/templatePreview.ts";
@@ -56,12 +57,14 @@ function LivePreview({ template, family, appearance, maxWidth, maxHeight, lazy =
 }
 
 function TemplateCard({ template, appearance, onOpen }: { template: Template; appearance: Appearance; onOpen(): void }) {
+  const hrv = useMemo(() => packageReport({ files: templateFiles(template) }).manifest?.healthMetrics?.includes("hrvSDNN") === true, [template]);
   return (
     <button type="button" onClick={onOpen}
       className="template-card group flex h-full w-full flex-col gap-2 rounded-xl border bg-sidebar p-3 text-left outline-none hover:border-primary/50 hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50">
       <LivePreview template={template} family="small" appearance={appearance} maxWidth={150} maxHeight={150} />
       <span className="truncate font-semibold">{template.name}</span>
       <span className="text-[11px] text-primary">{template.source === "gallery" ? "Gallery" : categoryLabel(template.category)}</span>
+      {hrv && <span className="text-[11px] text-muted-foreground">iPhone &amp; iPad · v{hrvAppleVersion} planned · Web mock</span>}
       <span className="line-clamp-2 text-xs text-muted-foreground">{template.description}</span>
     </button>
   );
@@ -71,7 +74,8 @@ function TemplateCard({ template, appearance, onOpen }: { template: Template; ap
 /// read-only source, and "Create a copy" to open it as a new local project.
 function TemplateDetail({ template, appearance, onBack, onCopy }: { template: Template; appearance: Appearance; onBack(): void; onCopy(): void }) {
   const files = templateFiles(template);
-  const families = useMemo(() => previewFamilies(packageReport({ files }).manifest, "iphone-393"), [files]);
+  const manifest = useMemo(() => packageReport({ files }).manifest, [files]);
+  const families = useMemo(() => previewFamilies(manifest, "iphone-393"), [manifest]);
   const [family, setFamily] = useState<WidgetSize>(families.includes("medium") ? "medium" : families[0] ?? "small");
   const paths = Object.keys(files).filter((path) => typeof files[path] === "string").sort((a, b) => (a === "main.jsx" ? -1 : b === "main.jsx" ? 1 : a.localeCompare(b)));
   const [path, setPath] = useState(paths[0] ?? "main.jsx");
@@ -94,6 +98,7 @@ function TemplateDetail({ template, appearance, onBack, onCopy }: { template: Te
           <div>
             <h3 className="text-lg font-semibold">{template.name}</h3>
             <p className="text-sm text-muted-foreground">{template.description}</p>
+            {manifest?.healthMetrics?.includes("hrvSDNN") && <p className="mt-1 text-xs text-muted-foreground">{hrvNativeAvailability}</p>}
             {template.tags && template.tags.length > 0 && (
               <p className="mt-1.5 flex flex-wrap gap-1">{template.tags.map((tag) => <span key={tag} className="rounded-full border px-2 text-[11px] text-muted-foreground">{tag}</span>)}</p>
             )}

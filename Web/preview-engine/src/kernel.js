@@ -1312,11 +1312,12 @@ export function scriptWidgetKernel(global, host, configJSON) {
         const scope = fixtures.systemAccess;
         if (group !== "health" && scope !== undefined && (!scope || !ArrayIsArray(scope.permissions) || !systemIncludes(scope.permissions,permission))) fail("permission_denied");
         if (!systemState || systemState.version !== 1 || ObjectKeys(systemState).some(key => !systemIncludes(["version","notifications","alarms","events","home","receipts"],key)) || !ArrayIsArray(systemState.notifications) || !ArrayIsArray(systemState.alarms) || !ArrayIsArray(systemState.events) || !ArrayIsArray(systemState.receipts) || !systemState.home || typeof systemState.home !== "object" || systemState.receipts.length > 128 || systemState.events.length > 128 || systemState.alarms.length > 32 || systemState.notifications.length > 32 || utf8ByteLength(JSONStringify(systemState)) > 262144) fail("mock_invalid");
-        const rule = apiMocks[`$${group}.${method}`];
-        if (rule && Object.prototype.hasOwnProperty.call(rule,"error")) throw new Error(nativeString(rule.error));
-        const sample = rule && Object.prototype.hasOwnProperty.call(rule,"value") ? bridgeValue(rule.value,0) : undefined;
         const raw = args[0];
         const input = raw && typeof raw === "object" && !ArrayIsArray(raw) ? bridgeDictionary(raw,0) : null;
+        const metricRule = group === "health" && method === "dailyStatistics" && input?.metric === "hrvSDNN" ? apiMocks["$health.dailyStatistics.hrvSDNN"] : undefined;
+        const rule = metricRule ?? apiMocks[`$${group}.${method}`];
+        if (rule && Object.prototype.hasOwnProperty.call(rule,"error")) throw new Error(nativeString(rule.error));
+        const sample = rule && Object.prototype.hasOwnProperty.call(rule,"value") ? bridgeValue(rule.value,0) : undefined;
         const fields = allowed => { if (!input || ObjectKeys(input).some(k => !systemIncludes(allowed,k)) || utf8ByteLength(JSONStringify(input))>16384) fail("invalid_options"); };
         const coordinates = () => { if (!systemNumber(input?.latitude,-90,90) || !systemNumber(input?.longitude,-180,180) || (input.radiusMeters!==undefined && !systemNumber(input.radiusMeters,100,50000))) fail("invalid_options"); };
         const receipt = (operation) => {

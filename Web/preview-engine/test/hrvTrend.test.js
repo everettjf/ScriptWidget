@@ -38,6 +38,24 @@ test("HRV preview renders latest and trends with simulated readings only", async
   }
 });
 
+test("HRV daily mock is separate from step statistics", async () => {
+  const source = '$render(<text>{JSON.stringify({steps:await $health.dailyStatistics({metric:"steps",days:1}),hrv:await $health.dailyStatistics({metric:"hrvSDNN",days:1})})}</text>);';
+  const fixtures = { api: {
+    "$health.dailyStatistics": { value: { metric: "steps", unit: "count", aggregation: "sum", timeZone: "UTC", items: [{ date: "2026-01-01", value: 7100, hasSamples: true }] } },
+    "$health.dailyStatistics.hrvSDNN": { value: { metric: "hrvSDNN", unit: "ms", aggregation: "average", timeZone: "UTC", items: [{ date: "2026-01-01", value: 48, hasSamples: true }] } },
+  } };
+  const result = await executePackageInNode({ files: { ...files, "main.jsx": source }, fixtures });
+  assert.equal(result.error, null);
+  const output = JSON.parse(JSON.parse(result.tree).children[0]);
+  assert.equal(output.steps.items[0].value, 7100);
+  assert.equal(output.hrv.items[0].value, 48);
+  assert.equal(output.hrv.unit, "ms");
+  const stepsFail = await executePackageInNode({ files: { ...files, "main.jsx": '$render(<text>{JSON.stringify(await $health.dailyStatistics({metric:"hrvSDNN",days:1}))}</text>);' },
+    fixtures: { api: { ...fixtures.api, "$health.dailyStatistics": { error: "Step mock failed" } } } });
+  assert.equal(stepsFail.error, null);
+  assert.equal(JSON.parse(JSON.parse(stepsFail.tree).children[0]).items[0].value, 48);
+});
+
 test("HRV calls cannot run from an older health package", async () => {
   const manifest = { ...newManifest("Old health"), permissions: ["health"], minimumRuntimeVersion: "1.10" };
   const source = 'try { await $health.latestMeasurement({metric:"hrvSDNN"}); $render(<text>leaked</text>); } catch (error) { $render(<text>{String(error)}</text>); }';

@@ -3,7 +3,7 @@ import fs from "node:fs";
 import test from "node:test";
 import { executePackageInNode } from "../../preview-engine/src/node.js";
 import { exportPackage, importPackage, newManifest } from "../../preview-engine/src/package/index.js";
-import { addSampleMocks, defaultFixtures, isObject, mockAPIs, parseMocks, permissionScenario, responseFor, setResponse } from "../src/mockData.ts";
+import { addSampleMocks, defaultFixtures, hrvDailyMock, isObject, mockAPIs, parseMocks, permissionScenario, responseFor, setResponse } from "../src/mockData.ts";
 import type { WidgetManifest } from "../../preview-engine/src/types.js";
 import { createProject } from "../src/project.ts";
 import { dataAPICatalog } from "../../../Editor/editorfe/src/dataAPICatalog.js";
@@ -147,6 +147,22 @@ test("Health no-shared-data preserves completed review without claiming read den
   }
 });
 
+test("HRV daily mock is editable without changing step samples", async () => {
+  const original = parseMocks(defaultFixtures);
+  const originalSteps = (original.api as any)["$health.dailyStatistics"].value;
+  const trend = responseFor(original, hrvDailyMock).value as any;
+  assert.equal(trend.metric, "hrvSDNN");
+  assert.equal(trend.unit, "ms");
+  assert.equal(trend.items.length, 31);
+  const edited = parseMocks(setResponse(defaultFixtures, hrvDailyMock.id, { value: { ...trend, items: [{ date: trend.items[30].date, value: 61, hasSamples: true }] } }));
+  assert.deepEqual((edited.api as any)["$health.dailyStatistics"].value, originalSteps);
+  const result = await execute('$render(<text>{JSON.stringify(await $health.dailyStatistics({metric:"hrvSDNN",days:1}))}</text>);', edited);
+  assert.equal(result.error, null);
+  assert.equal(JSON.parse(JSON.parse(result.tree!).children[0]).items[0].value, 61);
+  const empty = parseMocks(permissionScenario(defaultFixtures, "health", "empty"));
+  assert.ok(((empty.api as any)[hrvDailyMock.id].value.items as Array<{value:number|null}>).every(row => row.value === null));
+});
+
 test("invalid mock documents are diagnosed before execution", () => {
   for (const value of ["null", "[]", '{"storageAtomicAvailable":"false"}', '{"api":[]}', '{"api":{"$device.name":{"value":1,"error":"x"}}}', '{"fetch":[null]}', '{"dataSource":[{"url":"https://example.com"}]}']) assert.throws(() => parseMocks(value));
 });
@@ -177,6 +193,15 @@ test("default editable mocks render healthy current-day bundled health cards", a
     assert.ok(result.tree?.includes(value));
     assert.ok(!result.tree?.includes("No readable data"));
   }
+});
+
+test("default Web mock renders the bundled HRV trend", async () => {
+  const root = new URL("../../../Shared/ScriptWidgetRuntime/Resource/Script.bundle/template/HRV Trend/", import.meta.url);
+  const files = Object.fromEntries(["main.jsx", "widget.json"].map(path => [path, fs.readFileSync(new URL(path, root), "utf8")]));
+  const result = await executePackageInNode({ files, fixtures: parseMocks(defaultFixtures), environments: { "widget-size": "medium" } });
+  assert.equal(result.error, null);
+  assert.match(result.tree!, /HRV|7-DAY TREND/);
+  assert.ok(!result.tree?.includes("No shared samples"));
 });
 
 

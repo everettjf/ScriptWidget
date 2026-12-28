@@ -259,7 +259,7 @@ export function App({ colorScheme }: { colorScheme: "light" | "dark" }) {
         }} />
       <NewFileDialog open={newFileOpen} onOpenChange={setNewFileOpen} files={project.files}
         onCreate={(file) => { model.updateFiles({ [file]: /\.json$/i.test(file) ? "{}\n" : "" }); model.openFile(file); }} />
-      <InstallDialog fileName={installedFile} onOpenChange={(open) => { if (!open) setInstalledFile(null); }} />
+      <InstallDialog fileName={installedFile} hrv={report?.manifest?.healthMetrics?.includes("hrvSDNN") === true} onOpenChange={(open) => { if (!open) setInstalledFile(null); }} />
       {wallpaperProject === project.id && <WallpaperDialog key={project.id} project={project} onClose={() => setWallpaperProject(null)} onSave={(changes, expected) => {
         if (!model.updateProjectFiles(expected.id, expected.files, changes)) return false;
         toast.success("Saved wallpaper settings and crops", { description: "Export the widget package to use them on your device." });

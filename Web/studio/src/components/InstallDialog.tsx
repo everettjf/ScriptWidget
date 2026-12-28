@@ -1,7 +1,8 @@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { productLinks } from "@/lib/productLinks";
+import { hrvNativeAvailability } from "@/hrvAvailability.ts";
 
-export function InstallDialog({ fileName, onOpenChange }: { fileName: string | null; onOpenChange(open: boolean): void }) {
+export function InstallDialog({ fileName, hrv, onOpenChange }: { fileName: string | null; hrv: boolean; onOpenChange(open: boolean): void }) {
   return (
     <Dialog open={fileName !== null} onOpenChange={onOpenChange}>
       <DialogContent id="install-dialog" className="sm:max-w-lg">
@@ -15,6 +16,7 @@ export function InstallDialog({ fileName, onOpenChange }: { fileName: string | n
           <li><strong>Mac:</strong> import the file in ScriptWidget Studio. Add ScriptWidget from Edit Widgets on the desktop, then select your project in the widget settings.</li>
           <li><strong>Windows and Linux:</strong> use Import in the ScriptWidget library, then add the widget to the desktop.</li>
         </ul>
+        {hrv && <p className="rounded-md border px-3 py-2 text-sm" role="note">{hrvNativeAvailability} The current App Store build cannot run this package.</p>}
         <p className="text-sm">Review the permissions the widget asks for, then add it where your system keeps widgets.</p>
         <p className="text-xs text-muted-foreground">
           On iPhone and iPad, widgets require iOS or iPadOS 18 or later. Windows and Linux are previews.{" "}

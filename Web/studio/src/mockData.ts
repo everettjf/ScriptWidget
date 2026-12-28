@@ -7,6 +7,8 @@ export type MockObject = { [key: string]: MockValue };
 export interface MockAPI { operation?: string; id: string; group: string; value: MockValue; legacy?: string[] }
 // $system.supports(name) is not mocked: the preview answers it from the cpuUsage and networkThroughput mocks.
 export const mockAPIs: MockAPI[] = dataAPICatalog.filter((api) => api.id !== "$system.supports");
+// This is a fixture slot for one metric, not another public $health method.
+export const hrvDailyMock: MockAPI = { id: "$health.dailyStatistics.hrvSDNN", group: "health", value: { metric: "hrvSDNN", unit: "ms", aggregation: "average", timeZone: "UTC", items: [] } };
 // Dark appearance follows the preview setting until a user explicitly mocks it.
 export const isObject = (value: unknown): value is MockObject => value !== null && typeof value === "object" && !Array.isArray(value);
 export function sampleFixtures(): MockObject {
@@ -23,9 +25,12 @@ export function sampleFixtures(): MockObject {
     if(id==="$health.workouts")return {...value,start:new Date(now-7*86400000).toISOString(),end:new Date(now).toISOString(),timeZone:zone,items:[{id:"550e8400-e29b-41d4-a716-446655440000",activity:"running",start:new Date(now-3600000).toISOString(),end:new Date(now-900000).toISOString(),duration:2700,energyKcal:285,distanceMeters:5200}]};
     return {...value,start:dayStart.toISOString(),end:new Date(now).toISOString()};
   };
+  const api: MockObject = Object.fromEntries(mockAPIs.filter((item) => item.id !== "$device.isdarkmode").map((item) => [item.id, { value: item.group === "health" && isObject(item.value) ? healthSample(item.id,item.value) : item.group === "weather" && isObject(item.value) ? {...item.value,fetchedAt:new Date(now).toISOString(),hours:Array.from({length:48},(_,i)=>({time:new Date(start+i*3600000).toISOString(),temperatureC:Math.round((21+Math.sin(i/5)*4)*10)/10,windMetersPerSecond:2,precipitationMM:0,condition:"partlycloudy_day"}))} : item.group === "photos" && item.id.endsWith(".items") ? {...item.value as MockObject,fetchedAt:new Date(now).toISOString()} : item.group === "reminders" && item.id.endsWith(".items") ? {...item.value as MockObject, fetchedAt: new Date(now).toISOString(), items: [{id:"sample.reminder",listID:"sample.reminders",title:"Read a chapter",due:new Date(dayStart.getTime()+16*3600000).toISOString(),hasTime:true,completed:false,completedAt:null,priority:0}]} : item.value }]));
+  api[hrvDailyMock.id] = { value: { metric: "hrvSDNN", unit: "ms", aggregation: "average", timeZone: zone,
+    items: Array.from({length:31},(_,i)=>{const d=new Date(dayStart);d.setDate(d.getDate()-30+i);const reading=[44,51,null,55,48,52,46][i%7]??null;return {date:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`,value:reading,hasSamples:reading!==null};}) } };
   return {
     systemAccess: {permissions:["notifications","calendarWrite","maps","weather","alarms","documents","contacts","home"],contacts:["sample.contact"],home:["sample.light","scene-sample"]},
-    api: Object.fromEntries(mockAPIs.filter((api) => api.id !== "$device.isdarkmode").map((api) => [api.id, { value: api.group === "health" && isObject(api.value) ? healthSample(api.id,api.value) : api.group === "weather" && isObject(api.value) ? {...api.value,fetchedAt:new Date(now).toISOString(),hours:Array.from({length:48},(_,i)=>({time:new Date(start+i*3600000).toISOString(),temperatureC:Math.round((21+Math.sin(i/5)*4)*10)/10,windMetersPerSecond:2,precipitationMM:0,condition:"partlycloudy_day"}))} : api.group === "photos" && api.id.endsWith(".items") ? {...api.value as MockObject,fetchedAt:new Date(now).toISOString()} : api.group === "reminders" && api.id.endsWith(".items") ? {...api.value as MockObject, fetchedAt: new Date(now).toISOString(), items: [{id:"sample.reminder",listID:"sample.reminders",title:"Read a chapter",due:new Date(dayStart.getTime()+16*3600000).toISOString(),hasTime:true,completed:false,completedAt:null,priority:0}]} : api.value }])),
+    api,
     fetch: sampleNetworkResponses(now),
     storage: {}, icloud: { connected: true, available: true, documents: {} }, storageAtomicAvailable: true, dataSource: [], calendarSelection: null, remindersSelection: null, photosSelection: ["sample.photo", "sample.photo.2", "sample.photo.3", "sample.photo.4"], photosSnapshotPrepared: true,
   };
@@ -118,8 +123,8 @@ export function setResponse(text: string, id: string, response: MockObject): str
 export function addSampleMocks(text: string): string {
   const data = parseMocks(text);
   const api = { ...(isObject(data.api) ? data.api : {}) };
-  for (const item of mockAPIs) {
-    if (item.id !== "$device.isdarkmode" && api[item.id] === undefined) api[item.id] = responseFor(data, item);
+  for (const item of [...mockAPIs, hrvDailyMock]) {
+    if (item.id !== "$device.isdarkmode" && api[item.id] === undefined) api[item.id] = item.id === hrvDailyMock.id ? responseFor(sampleFixtures(), item) : responseFor(data, item);
   }
   data.api = api;
   const rules = Array.isArray(data.fetch) ? data.fetch : [];
@@ -143,9 +148,9 @@ export function permissionScenario(text: string, group: "health" | "location" | 
   // HealthKit deliberately does not reveal denied read scopes. Its no-data
   // scenario keeps review completion true and returns zero/empty measurements.
   const scenario = group === "health" && mode === "denied" ? "empty" : mode;
-  for (const api of mockAPIs.filter((item) => item.group === group)) {
+  for (const api of [...mockAPIs.filter((item) => item.group === group), ...(group === "health" ? [hrvDailyMock] : [])]) {
     let response: MockObject;
-    if (scenario === "granted") response = ["$reminders.items", "$photos.items", "$health.sleepSummary", "$health.activitySummary", "$health.workouts", "$health.dailyStatistics", "$health.latestMeasurement"].includes(api.id) ? responseFor(sampleFixtures(), api) : { value: api.value };
+    if (scenario === "granted") response = ["$reminders.items", "$photos.items", "$health.sleepSummary", "$health.activitySummary", "$health.workouts", "$health.dailyStatistics", "$health.latestMeasurement", hrvDailyMock.id].includes(api.id) ? responseFor(sampleFixtures(), api) : { value: api.value };
     else if (api.id.endsWith("isAvailable")) response = { value: scenario !== "unavailable" };
     else if (api.id.endsWith("isAuthorizedForWidgetUpdates")) response = { value: scenario === "empty" };
     else if (api.id.endsWith("requestAuthorization")) response = scenario === "unavailable" && !["calendar", "reminders", "photos"].includes(group)
@@ -157,7 +162,7 @@ export function permissionScenario(text: string, group: "health" | "location" | 
     else if (scenario === "empty" && group === "health" && api.id === "$health.activitySummary") response = {value:{...(isObject(responseFor(sampleFixtures(),api).value)?responseFor(sampleFixtures(),api).value as MockObject:{}),hasSamples:false,move:{value:0,goal:null,unit:"kcal"},exercise:{value:0,goal:null,unit:"min"},stand:{value:0,goal:null,unit:"count"}}};
     else if (scenario === "empty" && group === "health" && api.id === "$health.workouts") response = {value:{...(isObject(responseFor(sampleFixtures(),api).value)?responseFor(sampleFixtures(),api).value as MockObject:{}),hasSamples:false,items:[],truncated:false}};
     else if (scenario === "empty" && group === "health" && api.id === "$health.latestMeasurement") response = { value: { metric: "hrvSDNN", value: null, unit: "ms", hasSamples: false, start: "", end: "" } };
-    else if (scenario === "empty" && group === "health" && api.id === "$health.dailyStatistics") {
+    else if (scenario === "empty" && group === "health" && ["$health.dailyStatistics", hrvDailyMock.id].includes(api.id)) {
       const current = responseFor(sampleFixtures(), api).value as MockObject;
       response = { value: { ...current, items: (current.items as MockObject[]).map(row => ({ ...row, value: null, hasSamples: false })) } };
     }

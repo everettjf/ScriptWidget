@@ -31,6 +31,8 @@ The **Health Overview** template supports `overview`, `sleep`, `activity` and `w
 
 ## Runtime 1.11: HRV SDNN on iPhone and iPad
 
+The native HRV API is prepared in the source for **ScriptWidget for iPhone and iPad 27.3.0** (current development build 27039). This Apple app version has not been released on the App Store yet; the eventual release build number may change. Web Studio can preview the API with mock data now; the current App Store build cannot read HRV through ScriptWidget.
+
 Apple Health records heart rate variability as **SDNN**, measured in milliseconds. The iOS/iPadOS API is read-only and available only when HealthKit reports a usable store (iPadOS 17 or later on iPad). The Mac has no Health store and does not support this API.
 
 A Package 2.0 widget must declare `health`, `healthMetrics: ["hrvSDNN"]`, and `minimumRuntimeVersion: "1.11"`. Existing health widgets without this metric declaration cannot read HRV. Review Heart Rate Variability in the app's Health Access settings; a completed review never proves an individual read grant.
@@ -40,7 +42,9 @@ A Package 2.0 widget must declare `health`, `healthMetrics: ["hrvSDNN"]`, and `m
 
 Both calls share the existing eight-query execution budget, cancellation and installation checks. Future timeline projections and Live Activity presentations cannot query them. The API does not cache, export, log or save the readings. A package with both `health` and `network` can use its declared network hosts, so review its full manifest before installation.
 
-The bundled **HRV Trend** template shows the last sample and its time in small/Lock Screen sizes, seven local days in medium, and fourteen in large sizes. Charts leave days without samples blank and label the values as daily sample averages. No value is labelled good or bad. Web Studio uses simulated readings only.
+The bundled **HRV Trend** template shows the last sample and its time in small/Lock Screen sizes, seven local days in medium, and fourteen in large sizes. Charts leave days without samples blank and label the values as daily sample averages. No value is labelled good or bad. Native HRV readings are supported on iPhone and iPad only; Android, Mac, Windows and Linux cannot read them.
+
+Web Studio can edit and preview this widget with mock data. Open **Mock Data → Health** to change `$health.latestMeasurement()` or **HRV SDNN daily trend (mock)** independently of the step-count statistics. The daily trend fixture is stored under `api["$health.dailyStatistics.hrvSDNN"]` in the browser draft; that key is a mock selector, not a public runtime method. Use **Sample success**, **No shared data** or **Unavailable** to check the widget's states. Web Studio never reads Apple Health, and its mock values are not exported in the widget package.
 
 Simulated Web previews, not native HealthKit readings:
 

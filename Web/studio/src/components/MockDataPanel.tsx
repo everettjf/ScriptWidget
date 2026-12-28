@@ -3,7 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { addSampleMocks, isObject, mockAPIs, musicScenario, parseMocks, permissionScenario, responseFor, sampleFixtures, serviceScenario, setResponse, type MockObject, type MockValue } from "@/mockData.ts";
+import { hrvNativeAvailability } from "@/hrvAvailability.ts";
+import { addSampleMocks, hrvDailyMock, isObject, mockAPIs, musicScenario, parseMocks, permissionScenario, responseFor, sampleFixtures, serviceScenario, setResponse, type MockObject, type MockValue } from "@/mockData.ts";
 
 const groups = ["services", "music", "bluetooth", "notifications", "alarms", "maps", "weather", "documents", "contacts", "home", "calendar", "reminders", "photos", "health", "location", "device", "system", "network", "storage", "icloud", "systemAccess", "dataSource", "json"];
 const labels: Record<string, string> = { services: "Connected services", notifications: "Local notifications", alarms: "Alarms & timers", maps: "Maps & places", weather: "Weather forecast", documents: "Imported documents", contacts: "Selected contacts", home: "Home accessories", music: "Music playback", bluetooth: "Bluetooth batteries", calendar: "Calendar", reminders: "Reminders", photos: "Photos", health: "Health", location: "Location", device: "Device", system: "System", network: "Network responses", storage: "Storage", icloud: "iCloud JSON", systemAccess: "System access grants", dataSource: "Data Source Plugins", json: "Full JSON" };
@@ -32,8 +33,8 @@ export function MockDataPanel({ fixtures, onChange }: { fixtures: string; onChan
   const [calendarSelectionDraft, setCalendarSelectionDraft] = useState("null");
   let data: MockObject = {}, parseError = "";
   try { data = parseMocks(fixtures); } catch (reason) { parseError = (reason as Error).message; }
-  const methods = mockAPIs.filter((api) => api.group === group);
-  const api = mockAPIs.find((item) => item.id === selected)!;
+  const methods = [...mockAPIs.filter((api) => api.group === group), ...(group === "health" ? [hrvDailyMock] : [])];
+  const api = [...mockAPIs, hrvDailyMock].find((item) => item.id === selected)!;
   const response = responseFor(data, api);
   const writeResponse = api.operation === "write";
   const special = group === "network" ? "fetch" : group;
@@ -64,11 +65,12 @@ export function MockDataPanel({ fixtures, onChange }: { fixtures: string; onChan
     {parseError && <p role="alert" className="text-xs text-destructive">{parseError} Fix the Full JSON below; your text has been preserved.</p>}
     {group === "json" || parseError ? <><Label htmlFor="fixtures" className="text-xs">Full mock JSON</Label><Textarea id="fixtures" spellCheck={false} aria-label="Preview fixtures JSON" className="min-h-64 font-mono text-xs" value={fixtures} onChange={(event) => onChange(event.target.value)} /></> : <>
       {!structured && <>
-        <div><Label htmlFor="mock-api" className="text-xs">API</Label><select id="mock-api" className="mt-1 h-8 w-full rounded-md border bg-background px-2 font-mono text-xs" value={selected} onChange={(event) => setSelected(event.target.value)}>{methods.map((item) => <option key={item.id} value={item.id}>{item.id}()</option>)}</select></div>
+        <div><Label htmlFor="mock-api" className="text-xs">API / metric</Label><select id="mock-api" className="mt-1 h-8 w-full rounded-md border bg-background px-2 font-mono text-xs" value={selected} onChange={(event) => setSelected(event.target.value)}>{methods.map((item) => <option key={item.id} value={item.id}>{item.id === hrvDailyMock.id ? "HRV SDNN daily trend (mock)" : `${item.id}()`}</option>)}</select></div>
         {(group === "health" || group === "location" || group === "calendar" || group === "reminders" || group === "photos") && <div className="flex flex-wrap gap-1">{(group === "health" ? ["granted", "empty", "unavailable"] as const : ["granted", "empty", "denied", "unavailable"] as const).map((item) => <Button key={item} variant="outline" size="xs" onClick={() => commit(() => permissionScenario(fixtures, group, item))}>{item === "granted" ? "Sample success" : item === "empty" ? (group === "health" ? "No shared data" : "No data") : item === "denied" ? "Permission denied" : "Unavailable"}</Button>)}</div>}
-        <div className="flex items-center gap-2"><Label htmlFor="mock-mode" className="text-xs">Response</Label><select id="mock-mode" className="h-8 rounded-md border bg-background px-2 text-xs" value={mode} onChange={(event) => { setMode(event.target.value); setDraft(JSON.stringify(event.target.value === "error" ? "Simulated failure" : api.value, null, 2)); }}><option value="value">{writeResponse ? "Model-derived receipt" : "Return value"}</option><option value="error">Throw / reject error</option></select><Button size="xs" variant="ghost" className="ml-auto" onClick={() => commit(() => setResponse(fixtures, selected, responseFor(sampleFixtures(), api)))}>Reset this API</Button></div>
+        <div className="flex items-center gap-2"><Label htmlFor="mock-mode" className="text-xs">Response</Label><select id="mock-mode" className="h-8 rounded-md border bg-background px-2 text-xs" value={mode} onChange={(event) => { setMode(event.target.value); setDraft(JSON.stringify(event.target.value === "error" ? "Simulated failure" : responseFor(sampleFixtures(), api).value, null, 2)); }}><option value="value">{writeResponse ? "Model-derived receipt" : "Return value"}</option><option value="error">Throw / reject error</option></select><Button size="xs" variant="ghost" className="ml-auto" onClick={() => commit(() => setResponse(fixtures, selected, responseFor(sampleFixtures(), api)))}>Reset this API</Button></div>
         {!writeResponse && mode === "value" && "value" in response && <ValueFields value={response.value!} onChange={(value) => commit(() => setResponse(fixtures, selected, { value }))} />}
       </>}
+      {group === "health" && <p className="text-xs text-muted-foreground">{hrvNativeAvailability} Choose HRV SDNN daily trend to edit its millisecond averages independently of steps. A missing sample can also mean the user did not share it.</p>}
       {group === "music" && <>
         <p className="text-xs text-muted-foreground">Editable Music app samples. Native iOS widgets require music in widget.json and Music access in Settings. macOS cannot read the system Music player. Playback controls and other audio apps are unavailable; missing track details can still mean music is playing.</p>
         <div className="flex flex-wrap gap-1">{(["playing", "paused", "stopped", "withheld", "denied", "unavailable"] as const).map(scenario => <Button key={scenario} variant="outline" size="xs" onClick={() => commit(() => musicScenario(fixtures, scenario))}>{{playing:"Playing",paused:"Paused",stopped:"Stopped",withheld:"Track details withheld",denied:"Permission denied",unavailable:"Unavailable"}[scenario]}</Button>)}</div>
