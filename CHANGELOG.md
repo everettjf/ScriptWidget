@@ -29,9 +29,10 @@ Notable user-visible changes are recorded here. ScriptWidget follows semantic ve
 
 ## Unreleased
 
-### iPhone and iPad — TestFlight 27.3.1 (27040)
+### iPhone and iPad — TestFlight 27.3.1 (27041)
 
 - Add read-only Apple Health HRV SDNN latest measurement and daily trend APIs behind an explicit `healthMetrics` declaration, plus the HRV Trend template.
+- Refresh HRV Trend with a red, green and blue chart, daily comparisons, 7-day and 14-day averages, and a daily breakdown on portrait iPad widgets.
 
 ### Web Studio
 

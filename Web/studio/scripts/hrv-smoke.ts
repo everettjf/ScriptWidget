@@ -19,12 +19,12 @@ try {
   await page.evaluate("(() => { const input=document.getElementById('template-search'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'HRV Trend'); input.dispatchEvent(new Event('input',{bubbles:true})); })()");
   await page.waitFor("[...document.querySelectorAll('.template-card')].some(card=>card.textContent.includes('HRV Trend'))");
   const card = await page.evaluate<string>("[...document.querySelectorAll('.template-card')].find(card=>card.textContent.includes('HRV Trend')).textContent");
-  assert.match(card, /iPhone & iPad · v27\.3\.0 planned · Web mock/);
+  assert.match(card, /iPhone & iPad · v27\.3\.1 TestFlight · Web mock/);
   await page.evaluate("[...document.querySelectorAll('.template-card')].find(card=>card.textContent.includes('HRV Trend')).click()");
   await page.waitFor("!!document.getElementById('template-copy') && !!document.querySelector('#template-detail .sw-widget')", 20000);
   const detail = await page.evaluate<string>("document.getElementById('template-detail').textContent");
   assert.match(detail, /iPadOS 17\+/);
-  assert.match(detail, /Apple app version has not been released yet/);
+  assert.match(detail, /on TestFlight for iPhone and iPad/);
   await clickReady(page, "document.getElementById('template-copy')");
   await page.waitFor("!document.getElementById('template-detail') && document.querySelector('.sw-widget')?.textContent.includes('HRV')", 20000);
   await clickReady(page, "[...document.querySelectorAll('[role=tab]')].find(tab=>tab.textContent==='Mock Data')");
@@ -33,7 +33,7 @@ try {
   await page.waitFor("document.getElementById('mock-response-json')?.value.includes('hrvSDNN')");
   const mock = await page.evaluate<string>("document.getElementById('mock-response-json').value");
   assert.equal(JSON.parse(mock).unit, "ms");
-  assert.match(await page.evaluate<string>("document.getElementById('mock-data-panel').textContent"), /ScriptWidget 27\.3\.0/);
+  assert.match(await page.evaluate<string>("document.getElementById('mock-data-panel').textContent"), /ScriptWidget 27\.3\.1/);
   await clickReady(page, "[...document.querySelectorAll('#mock-data-panel button')].find(button=>button.textContent==='No shared data')");
   await page.waitFor("document.querySelector('.sw-widget')?.textContent.includes('No shared samples')", 20000);
   await clickReady(page, "[...document.querySelectorAll('#mock-data-panel button')].find(button=>button.textContent==='Sample success')");

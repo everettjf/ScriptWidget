@@ -64,7 +64,7 @@ function TemplateCard({ template, appearance, onOpen }: { template: Template; ap
       <LivePreview template={template} family="small" appearance={appearance} maxWidth={150} maxHeight={150} />
       <span className="truncate font-semibold">{template.name}</span>
       <span className="text-[11px] text-primary">{template.source === "gallery" ? "Gallery" : categoryLabel(template.category)}</span>
-      {hrv && <span className="text-[11px] text-muted-foreground">iPhone &amp; iPad · v{hrvAppleVersion} planned · Web mock</span>}
+      {hrv && <span className="text-[11px] text-muted-foreground">iPhone &amp; iPad · v{hrvAppleVersion} TestFlight · Web mock</span>}
       <span className="line-clamp-2 text-xs text-muted-foreground">{template.description}</span>
     </button>
   );
