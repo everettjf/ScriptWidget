@@ -31,7 +31,7 @@ The **Health Overview** template supports `overview`, `sleep`, `activity` and `w
 
 ## Runtime 1.11: HRV SDNN on iPhone and iPad
 
-The native HRV API is prepared in the source for **ScriptWidget for iPhone and iPad 27.3.0** (current development build 27039). This Apple app version has not been released on the App Store yet; the eventual release build number may change. Web Studio can preview the API with mock data now; the current App Store build cannot read HRV through ScriptWidget.
+The native HRV API is included in **ScriptWidget for iPhone and iPad 27.3.1** (TestFlight build 27040). The App Store version 27.3.0 cannot read HRV through ScriptWidget. Web Studio previews the API with mock data.
 
 Apple Health records heart rate variability as **SDNN**, measured in milliseconds. The iOS/iPadOS API is read-only and available only when HealthKit reports a usable store (iPadOS 17 or later on iPad). The Mac has no Health store and does not support this API.
 
