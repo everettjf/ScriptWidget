@@ -2085,7 +2085,7 @@
 			repositoryURL = "https://github.com/jamesrochabrun/SwiftOpenAI";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 4.4.9;
+				minimumVersion = 4.6.3;
 			};
 		};
 		F29118232791D38E00B860B0 /* XCRemoteSwiftPackageReference "SwiftyJSON" */ = {
